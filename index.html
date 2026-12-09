@@ -48,13 +48,14 @@
   /* ===== ПАДАЮЩИЕ СНЕЖИНКИ И КОНФЕТКИ ===== */
   .snow { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
   .snowflake {
-    position: absolute;
-    top: -10px;
-    color: #fff;
-    opacity: 0.8;
-    animation: fall linear infinite;
+    position: absolute; top: -18px; color: #fff8ec; opacity: .8; line-height: 1;
+    text-shadow: 0 0 5px rgba(255,255,255,.9), 0 0 12px rgba(201,224,255,.72), 0 0 20px rgba(255,205,170,.28);
+    filter: drop-shadow(0 0 3px rgba(255,255,255,.55));
+    animation: fall linear infinite, snowSway 4.5s ease-in-out infinite alternate;
+    will-change: transform;
   }
-  @keyframes fall { to { transform: translateY(105vh) rotate(360deg); } }
+  @keyframes fall { to { translate: 0 108vh; rotate: 360deg; } }
+  @keyframes snowSway { from { margin-left: -13px; } to { margin-left: 13px; } }
 
   .candy {
     position: absolute;
@@ -67,38 +68,23 @@
     to { transform: translateY(105vh) rotate(720deg); }
   }
 
-  /* ===== МЕТЕЛЬ ===== */
-  .blizzard {
-    position: fixed;
-    top: 0; left: 0;
-    width: 100%; height: 100%;
-    pointer-events: none;
-    z-index: 50;
-    opacity: 0;
-    overflow: hidden;
+  /* ===== КОМЕТЫ ПРИ ПЕРЕКЛЮЧЕНИИ СЛАЙДОВ ===== */
+  .comets { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; contain: strict; }
+  .comet {
+    position: absolute; top: -18vh; left: var(--x); width: 3px; height: var(--length);
+    border-radius: 999px; opacity: 0; transform: rotate(var(--angle)); transform-origin: 50% 0;
+    background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,230,190,.22) 22%, rgba(255,210,150,.9) 78%, #fff8df);
+    filter: drop-shadow(0 0 5px rgba(255,211,150,.9)) drop-shadow(0 0 13px rgba(255,164,119,.55));
+    animation: cometFall var(--duration) cubic-bezier(.2,.55,.35,1) forwards;
   }
-  .blizzard.active { animation: blizzardFlash 1.6s ease-out; }
-  @keyframes blizzardFlash {
-    0% { opacity: 0; }
-    20% { opacity: 1; }
-    70% { opacity: 0.9; }
-    100% { opacity: 0; }
+  .comet::before {
+    content: ''; position: absolute; top: -5px; left: 50%; width: 9px; height: 9px;
+    transform: translateX(-50%); border-radius: 50%;
+    background: radial-gradient(circle, #fff 0 18%, #fff2c9 35%, rgba(255,190,130,.72) 62%, transparent 76%);
+    box-shadow: 0 0 9px 3px rgba(255,231,184,.9), 0 0 22px 7px rgba(255,166,121,.42);
   }
-  .blizzard-flake {
-    position: absolute;
-    right: -10vw;
-    top: 0;
-    color: #fff;
-    opacity: 0;
-    animation: blizzardFly linear forwards;
-    will-change: transform, opacity;
-  }
-  @keyframes blizzardFly {
-    0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
-    10% { opacity: 1; }
-    85% { opacity: 0.9; }
-    100% { transform: translate(calc(-100vw - 15vw), var(--dy, 30px)) rotate(-720deg); opacity: 0; }
-  }
+  .comet::after { content: ''; position: absolute; top: 10px; left: 50%; width: 1px; height: 100%; transform: translateX(-50%); background: linear-gradient(to bottom, rgba(255,244,218,.75), transparent); }
+  @keyframes cometFall { 0% { opacity: 0; translate: 0 -8vh; } 12% { opacity: .98; } 78% { opacity: .88; } 100% { opacity: 0; translate: var(--travel-x) 125vh; } }
 
   /* ===== ЗВЁЗДЫ ===== */
   .stars { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
@@ -935,7 +921,7 @@ body {
 <div class="snow" id="snow"></div>
 
 <!-- Метель -->
-<div class="blizzard" id="blizzard"></div>
+<div class="comets" id="comets" aria-hidden="true"></div>
 
 <!-- Верхняя гирлянда -->
 <div class="garland" id="garland">
@@ -1282,12 +1268,13 @@ body {
   for (let i = 0; i < 70; i++) {
     const flake = document.createElement('div');
     flake.className = 'snowflake';
-    flake.textContent = '❄';
+    flake.textContent = ['❄', '❅', '❆', '✧', '✼'][Math.floor(Math.random() * 5)];
     flake.style.left = Math.random() * 100 + 'vw';
-    flake.style.fontSize = (Math.random() * 14 + 8) + 'px';
+    flake.style.fontSize = (Math.random() * 13 + 9) + 'px';
     flake.style.animationDuration = (Math.random() * 6 + 5) + 's';
     flake.style.animationDelay = Math.random() * 5 + 's';
-    flake.style.opacity = Math.random() * 0.5 + 0.4;
+    flake.style.opacity = Math.random() * 0.38 + 0.42;
+    flake.style.animationDelay = (Math.random() * 5) + 's, ' + (Math.random() * 3) + 's';
     snowContainer.appendChild(flake);
   }
 
@@ -1352,28 +1339,23 @@ body {
     }
   });
 
-  // ============ МЕТЕЛЬ ============
-  const blizzard = document.getElementById('blizzard');
-
-  function startBlizzard() {
-    blizzard.innerHTML = '';
-    blizzard.classList.remove('active');
-    void blizzard.offsetWidth;
-    blizzard.classList.add('active');
-
-    const flakeCount = 85;
-    for (let i = 0; i < flakeCount; i++) {
-      const flake = document.createElement('div');
-      flake.className = 'blizzard-flake';
-      flake.textContent = Math.random() > 0.5 ? '❄' : '✦';
-      flake.style.top = (Math.random() * 100) + 'vh';
-      flake.style.right = (-Math.random() * 10) + 'vw';
-      flake.style.fontSize = (Math.random() * 20 + 10) + 'px';
-      const dy = (Math.random() * 200 - 100) + 'px';
-      flake.style.setProperty('--dy', dy);
-      flake.style.animationDuration = (Math.random() * 1.2 + 1.2) + 's';
-      flake.style.animationDelay = (Math.random() * 0.5) + 's';
-      blizzard.appendChild(flake);
+  // ============ АТМОСФЕРНЫЙ ДОЖДЬ КОМЕТ ПРИ СМЕНЕ СЛАЙДА ============
+  const cometContainer = document.getElementById('comets');
+  function launchComets(direction) {
+    const count = 9 + Math.floor(Math.random() * 5);
+    for (let i = 0; i < count; i++) {
+      const comet = document.createElement('span');
+      comet.className = 'comet';
+      const x = Math.random() * 108 - 4;
+      const angle = (direction > 0 ? 13 : -13) + (Math.random() * 18 - 9);
+      comet.style.setProperty('--x', x + 'vw');
+      comet.style.setProperty('--angle', angle + 'deg');
+      comet.style.setProperty('--length', (65 + Math.random() * 105) + 'px');
+      comet.style.setProperty('--travel-x', ((Math.random() * 24 - 12) + (direction > 0 ? 8 : -8)) + 'vw');
+      comet.style.setProperty('--duration', (1.45 + Math.random() * 1.15) + 's');
+      comet.style.animationDelay = (Math.random() * .42) + 's';
+      cometContainer.appendChild(comet);
+      comet.addEventListener('animationend', () => comet.remove(), { once: true });
     }
   }
 
@@ -1421,7 +1403,7 @@ body {
     if (index < 0 || index >= totalSlides) return;
 
     isAnimating = true;
-    startBlizzard();
+    launchComets(index > currentSlide ? 1 : -1);
 
     const direction = index > currentSlide ? 1 : -1;
 
